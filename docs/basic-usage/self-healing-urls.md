@@ -19,20 +19,19 @@ func (*Post) SlugOptions() sluggable.Options[Post] {
 }
 ```
 
-With default options, a post with id `5` and title "Hello World" exposes `hello-world-5` through `slugs.RouteKey()`.
+With default options, a post with id `5` and title "Hello World" exposes `hello-world-5`:
+
+```go
+key, err := sluggable.RouteKey(ctx, &post)
+```
 
 ## Request behavior
 
 Go routes use an explicit handler rather than PHP's automatic trait-based binding. Resolve the incoming key, handle a stale URL, and let Laravel handle other errors:
 
 ```go
-func showPost(r *web.Request) *web.Response {
-    prototype := Post{}
-    slugs, err := sluggable.For(r, &prototype)
-    if err != nil {
-        return web.Fail(err)
-    }
-    post, err := slugs.ResolveRoute(r, model.Query[Post](), r.PathValue("post"))
+func Show(r *web.Request) *web.Response {
+    post, err := sluggable.ResolveRoute(r, model.Query[models.Post](), r.PathValue("post"))
     var stale *sluggable.StaleURL
     if errors.As(err, &stale) {
         return sluggable.From(r).Redirect(r, stale)
@@ -44,7 +43,7 @@ func showPost(r *web.Request) *web.Response {
 }
 ```
 
-Import `errors`, `go.laravel.com/model`, `go.laravel.com/web` and the package. Register the handler with `route.Get("/posts/{post}", showPost)`. The example uses an application-local `Post` model. Use your models package qualifier if it lives elsewhere.
+Put `Show` in `handlers/posts/posts.go`. Import `errors`, `go.laravel.com/model`, `go.laravel.com/web`, your application's `models` package and the sluggable package. Register the handler in `routes/web.go` with `route.Get("/posts/{post}", posts.Show)`.
 
 | Incoming path | Result |
 | --- | --- |
@@ -55,15 +54,15 @@ Import `errors`, `go.laravel.com/model`, `go.laravel.com/web` and the package. R
 
 Use native query lookups for explicitly named columns rather than passing them through `ResolveRoute`.
 
-The redirect uses `308` rather than `301` because `308` preserves the request method when followed. A stale `PUT`, `PATCH`, or `DELETE` still arrives at the canonical route as the same verb. Search engines treat both statuses the same for ranking. To return something else, see [Customizing the redirect](#customizing-the-redirect).
+The redirect uses `308` rather than the more familiar `301` because `308` preserves the request method when followed. A stale `PUT`, `PATCH`, or `DELETE` to a self-healing URL still arrives at the canonical route as the same verb. With `301`, clients are allowed to rewrite the method to `GET`, which would turn the request into a `405 Method Not Allowed` on resource routes. Search engines treat both statuses the same for ranking, so SEO is unaffected. To return something else, see [Customizing the redirect](#customizing-the-redirect) below.
 
 ## Scoped bindings and query-based lookups
 
 Pass a constrained native query to `ResolveRoute`. It adds the extracted primary key to the query you supplied. A post belonging to another author still returns `404`.
 
 ```go
-query := model.Query[Post]().Where("tenant_id", "=", tenantID).WhereNull("deleted_at")
-post, err := slugs.ResolveRoute(ctx, query, incomingKey)
+query := model.Query[models.Post]().Where("tenant_id", "=", tenantID).WhereNull("deleted_at")
+post, err := sluggable.ResolveRoute(ctx, query, incomingKey)
 ```
 
 Relationship queries can be passed in the same way. Existing query constraints remain in place. Add your application's soft-delete filter explicitly. The package does not install PHP's global scopes or intercept scoped route binding.
@@ -125,17 +124,19 @@ To use a different layout, for example `{id}--{slug}`, swap the actions that bui
 
 ### A fresh request
 
-When someone visits `/posts/hello-world-5`, the package splits the URL at the last separator. The right side is the primary key. It finds post `5`, confirms that the incoming key is canonical, and hands the model to your handler.
+When someone visits `/posts/hello-world-5`, the package splits the URL at the last separator. The right side is the primary key, so it goes looking for the post with id `5`. It finds the post, confirms that its current slug is still `hello-world`, and hands the model to your handler. Nothing special happens. The request is served normally.
 
 ### A stale link
 
-Rename the post to "Hello Universe" and its slug becomes `hello-universe`. The package still finds post `5` through an old key, then returns a stale-URL error. Your handler sends the `308` redirect to `/posts/hello-universe-5`.
+Now imagine you rename the post to "Hello Universe". The slug in the database becomes `hello-universe`, but the old link `/posts/hello-world-5` is still floating around on Twitter, in Google's index, and in somebody's bookmarks.
+
+When that old link hits your app, the package again pulls `5` off the end and loads the post. This time the slug in the URL does not match the post's current slug, so the package returns `StaleURL`. Your handler sends back a `308` redirect to `/posts/hello-universe-5`. The visitor (or the search engine crawler) follows the redirect and lands on the canonical URL.
 
 ### No database writes
 
-The package only reads during route resolution. Your slug column is updated through model hooks when you save the model. Visiting a stale URL does not regenerate a slug or store an old one.
+The package only reads during route resolution. Your slug column is updated the usual way, through model hooks, when you save the model. Visiting a stale URL doesn't regenerate a slug, doesn't store the old one anywhere, and doesn't leave any trace.
 
-Because the lookup is always by primary key, changing a title never orphans an existing self-healing link.
+Because the lookup is always by primary key, the slug column doesn't need to be unique, and changing a title never orphans an existing link.
 
 ## When you don't need self-healing
 

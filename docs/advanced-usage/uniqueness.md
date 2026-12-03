@@ -3,7 +3,7 @@ title: Tuning the uniqueness suffix
 weight: 2
 ---
 
-Slugs are unique by default. On a collision, the package appends a counter starting at `1`, for example `this-is-an-example`, `this-is-an-example-1`, `this-is-an-example-2`. Two options change how that suffix is generated.
+Slugs are unique by default. On a collision, the package appends a counter starting at `1` (for example `this-is-an-example`, `this-is-an-example-1`, `this-is-an-example-2`). Two options change how that suffix is generated.
 
 ## Starting the counter at a different number
 

@@ -19,17 +19,21 @@ func (p *Post) Updating(ctx context.Context, values db.Values) error {
 }
 ```
 
-`Post` is your application's model. Slugs are produced by Laravel Go's `str.ASCII` and `str.SlugWith` helpers, which transliterate, lowercase and replace spaces with a configurable separator. German umlauts have language-specific handling. You can replace slugification for other language rules.
+```go
+post := models.Post{Title: "activerecord is awesome"}
+err := model.Create(ctx, &post)
+// *post.Slug == "activerecord-is-awesome"
+```
 
-Head to [Generating your first slug](basic-usage/getting-started) for the migration, the model, and the route lookup in one walkthrough.
+Slugs are produced by Laravel Go's `str.ASCII` and `str.SlugWith` helpers, which lowercase and replace spaces with a configurable separator.
+
+Head to [Generating your first slug](basic-usage/getting-started) for the migration, the complete model and imports, and the route lookup in one walkthrough.
 
 On top of generation, this package also ships:
 
 - **Self-healing URLs**: route keys that combine the slug with the primary key so changing a slug never breaks existing links.
 - **Translatable slugs**: locale-keyed JSON columns compatible with `spatie/laravel-translatable-go`.
 - **Overridable actions**: swap the slug generator or the self-healing URL logic for your own callbacks.
-
-Laravel Go uses explicit model hooks instead of PHP attributes or traits. See [Using the Sluggable attribute](basic-usage/using-the-attribute) for the options mapping and [Using the HasSlug trait](basic-usage/using-the-has-slug-trait) for model customization.
 
 ## Self-healing URLs at a glance
 

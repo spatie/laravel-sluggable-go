@@ -6,7 +6,7 @@ weight: 3
 Install the package with Go:
 
 ```sh
-go get github.com/spatie/laravel-sluggable-go@v0.1.0
+go get github.com/spatie/laravel-sluggable-go@v0.1.1
 ```
 
 Register the package explicitly in `bootstrap/app.go`:
@@ -28,6 +28,16 @@ The package has no tables of its own. Add a slug column to each application mode
 
 ## Publishing the config file (optional)
 
-Go applications do not publish a PHP configuration file. Pass callbacks to `sluggable.New` to replace application-wide actions. Each model returns its own typed `Options` for generation rules.
+The package ships with configurable actions. Configuration is only required if you want to swap one of the default actions for your own callback. Go applications do not publish a PHP configuration file. Configure the package in `bootstrap/app.go`:
+
+```go
+Packages: []laravel.Package{
+    sluggable.New(func(config *sluggable.Config) {
+        config.Slugify = customSlugify
+    }),
+},
+```
+
+`customSlugify` has the signature `func(source, separator, language string) string`. Each model returns its own typed `Options` for generation rules.
 
 See [Overriding actions](advanced-usage/overriding-actions) for details.

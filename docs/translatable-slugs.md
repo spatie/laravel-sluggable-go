@@ -3,7 +3,7 @@ title: Translatable slugs
 weight: 5
 ---
 
-Store one slug per locale in a JSON column. The same locale-keyed columns work with `spatie/laravel-translatable-go`, but this package can read and write them directly without a mandatory translation-package dependency.
+Use `Translatable` to store one slug per locale. The same locale-keyed columns work with `spatie/laravel-translatable-go`, but this package does not require it.
 
 ```go
 type Article struct {
@@ -51,15 +51,10 @@ Use `QueryBySlug` or `FindBySlug` in a handler for locale-aware JSON lookup. Go 
 
 ## Finding models by slug
 
-`FindBySlug` searches both the current `Locale` and `FallbackLocale`. Supply a tenant or relationship-constrained builder to retain those filters.
+`FindBySlug` searches the current locale and the application fallback locale, configured through `Locale` and `FallbackLocale`. For tenant or relationship constraints, use the bound query form in [Finding models by slug](basic-usage/finding-models-by-slug).
 
 ```go
-prototype := Article{}
-slugs, err := sluggable.For(ctx, &prototype)
-if err != nil {
-    return err
-}
-article, err := slugs.FindBySlug(ctx, model.Query[Article](), "my-article")
+article, err := sluggable.FindBySlug[models.Article](ctx, "my-article")
 ```
 
 ## Self-healing URLs
@@ -68,10 +63,10 @@ article, err := slugs.FindBySlug(ctx, model.Query[Article](), "my-article")
 
 ## Getting the route key for a specific locale
 
-Use `RouteKey("nl")` to retrieve a locale's key without changing model state:
+Use `RouteKey` to retrieve the route key for a given locale without changing model state:
 
 ```go
-key, err := slugs.RouteKey("nl")
+key, err := sluggable.RouteKey(ctx, &article, "nl")
 // "nederlandse-titel-5" when self-healing is enabled
 ```
 

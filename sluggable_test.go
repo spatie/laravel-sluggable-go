@@ -88,12 +88,7 @@ func newApp(t testing.TB, pkg laravel.Package) *laraveltest.Client {
 		}}},
 		Routes: laravel.Routes{Bare: func(route *routing.Router, _ *config.Config) {
 			route.Get("/posts/{post}", func(r *web.Request) *web.Response {
-				p := Post{}
-				s, err := sluggable.For(r, &p)
-				if err != nil {
-					return web.Fail(err)
-				}
-				found, err := s.ResolveRoute(r, model.Query[Post]().Where("tenant_id", "=", 7).WhereNull("deleted_at"), r.PathValue("post"))
+				found, err := sluggable.ResolveRoute(r, model.Query[Post]().Where("tenant_id", "=", 7).WhereNull("deleted_at"), r.PathValue("post"))
 				var stale *sluggable.StaleURL
 				if errors.As(err, &stale) {
 					return sluggable.From(r).Redirect(r, stale)
@@ -303,9 +298,7 @@ func TestTranslatedSlugsAndStringPrimaryKeys(t *testing.T) {
 	if q.Slug.V["en"] != "forced-before-saving" {
 		t.Fatal(q.Slug)
 	}
-	s, err := sluggable.For(ctx, &p)
-	must(t, err)
-	key, err := s.RouteKey("nl")
+	key, err := sluggable.RouteKey(ctx, &p, "nl")
 	must(t, err)
 	if key != "hallo-wereld-"+p.ID {
 		t.Fatal(key)
@@ -315,12 +308,43 @@ func TestTranslatedSlugsAndStringPrimaryKeys(t *testing.T) {
 	}
 	o.Locale = "de"
 	o.FallbackLocale = "nl"
-	s, err = sluggable.For(ctx, &p, o)
-	must(t, err)
-	found, err := s.FindBySlug(ctx, model.Query[Article](), "hallo-wereld")
+	found, err := sluggable.FindBySlug[Article](ctx, "hallo-wereld", o)
 	must(t, err)
 	if found.ID != p.ID {
 		t.Fatal(found.ID)
+	}
+}
+
+func TestOneCallLookups(t *testing.T) {
+	ctx := newApp(t, sluggable.New()).Context()
+	p := Post{Title: "Hello World"}
+	must(t, model.Create(ctx, &p))
+	found, err := sluggable.FindBySlug[Post](ctx, "hello-world")
+	must(t, err)
+	if found.ID != p.ID {
+		t.Fatal(found.ID)
+	}
+	key, err := sluggable.RouteKey(ctx, &p)
+	must(t, err)
+	if key != fmt.Sprintf("hello-world-%d", p.ID) {
+		t.Fatal(key)
+	}
+	_, err = sluggable.FindBySlug[Post](ctx, "missing")
+	if !db.IsNotFound(err) {
+		t.Fatal(err)
+	}
+	invalid := sluggable.Options[Post]{}
+	_, err = sluggable.FindBySlug[Post](ctx, "hello-world", invalid)
+	if !errors.Is(err, sluggable.ErrInvalidOptions) {
+		t.Fatal(err)
+	}
+	_, err = sluggable.ResolveRoute(ctx, model.Query[Post](), key, invalid)
+	if !errors.Is(err, sluggable.ErrInvalidOptions) {
+		t.Fatal(err)
+	}
+	_, err = sluggable.RouteKey[Post](ctx, nil)
+	if !errors.Is(err, sluggable.ErrInvalidOptions) {
+		t.Fatal(err)
 	}
 }
 

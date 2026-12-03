@@ -3,21 +3,21 @@ title: Using the Sluggable attribute
 weight: 2
 ---
 
-This page maps every argument of PHP's `#[Sluggable]` attribute to Go's `Options[T]`. Go has no PHP attributes. Start with `sluggable.DefaultOptions[Post]("title")`, change the options you need, and return them from your model's `SlugOptions` method.
+This page documents every argument of PHP's `#[Sluggable]` attribute and its equivalent in Go's `Options[T]`. Go has no PHP attributes. Start with `sluggable.DefaultOptions[Post]("title")`, change the options you need, and return them from your model's `SlugOptions` method.
 
 For setup, see [Generating your first slug](getting-started). For callbacks, translatable slugs, finding models, and other customization, see [Using the HasSlug trait](using-the-has-slug-trait).
 
 ## `from`
 
-`From` contains the source columns. Defaults to `[]string{"name"}`. Columns are joined using the slug separator before slugification. Pass names to `DefaultOptions[Post]("first_name", "last_name")` or assign `From` directly. `Source` replaces the columns with a callback.
+The source columns. Pass a single column name to `DefaultOptions` to slugify its value, or several column names to join them with the slug separator before slugification. `From` defaults to `[]string{"name"}`. See [Combining multiple source columns](../advanced-usage/source-fields).
 
 ## `to`
 
-`To` is the column the generated slug is written to. Defaults to `"slug"`.
+The column the generated slug is written to. `To` defaults to `"slug"`.
 
 ## `separator`
 
-`Separator` is the string used to join words. Defaults to `"-"`.
+The string `str.SlugWith` uses to join words. `Separator` defaults to `"-"`.
 
 ## `language`
 
@@ -29,11 +29,11 @@ For setup, see [Generating your first slug](getting-started). For callbacks, tra
 
 ## `unique`
 
-Slugs are unique by default. Set `AllowDuplicates = true` to allow duplicates. On a collision the package appends a numeric suffix. See [Tuning the uniqueness suffix](../advanced-usage/uniqueness).
+By default, the package appends a numeric suffix (`-1`, `-2`, etc.) on collisions so the slug column stays unique. Set `AllowDuplicates = true` to allow duplicates. To start the suffix from a different number or always force a suffix, see [Tuning the uniqueness suffix](../advanced-usage/uniqueness).
 
 ## `onCreate`
 
-Slugs are generated on create by default. Set `DisableOnCreate = true` to leave the column untouched on create.
+By default, a slug is generated as the model is first persisted. Set `DisableOnCreate = true` to leave the column untouched on create.
 
 ## `onUpdate`
 
@@ -41,12 +41,14 @@ Slugs are generated on update by default. Set `DisableOnUpdate = true` for perma
 
 ## `preventOverwrite`
 
-Set `PreventOverwrite = true` to skip a destination that is already non-null. A `*string` distinguishes an unset slug from an explicitly empty slug. With a plain `string`, even the empty value is non-null. For translated slugs, filled locales are preserved while empty locales can be generated.
+When `PreventOverwrite` is `true`, the package skips slug generation if the destination column already holds a non-null value. Defaults to `false`. Useful when users provide their own slugs and the package should not stomp on them.
+
+A `*string` distinguishes an unset slug from an explicitly empty slug. With a plain `string`, even the empty value is non-null. For translated slugs, filled locales are preserved while empty locales can be generated.
 
 ## `selfHealing`
 
-`SelfHealing = true` enables slug-and-primary-key route keys. Use `ResolveRoute` in the handler. Go does not replace Laravel's route binding automatically. See [Self-healing URLs](self-healing-urls).
+Enables self-healing route keys. `SelfHealing` defaults to `false`. Use `ResolveRoute` in the handler. Go does not replace Laravel's route binding automatically. See [Self-healing URLs](self-healing-urls).
 
 ## `selfHealingSeparator`
 
-`SelfHealingSeparator` is placed between the slug and the identifier. Defaults to `"-"`. Use `"--"` with UUID identifiers so the parser does not split inside the UUID.
+The string placed between the slug and the identifier in the self-healing route key. `SelfHealingSeparator` defaults to `"-"`. Use `"--"` with UUID identifiers so the parser does not split inside the UUID. See [Self-healing URLs](self-healing-urls).

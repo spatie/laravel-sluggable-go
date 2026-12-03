@@ -3,7 +3,9 @@ title: Upgrading
 weight: 11
 ---
 
-This is the first Laravel Go release. There is no earlier Go version to upgrade from.
+## From v0.1.0 to v0.1.1
+
+No breaking changes. You can replace throwaway model bindings with the one-call `FindBySlug`, `ResolveRoute` and `RouteKey` functions. Existing `For` calls continue to work.
 
 When moving from PHP, replace attributes and traits with typed options and model hooks. Register the package explicitly, use native model queries, and wire self-healing handlers explicitly. PHP's Composer discovery, configuration publishing and Boost discovery do not apply.
 

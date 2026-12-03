@@ -43,6 +43,36 @@ func ExtractIdentifier(value, separator string) (string, bool) {
 	return value[i+len(separator):], true
 }
 
+// RouteKey returns the model's slug or self-healing key, optionally for a locale.
+func RouteKey[T any](ctx context.Context, value *T, locale ...string) (string, error) {
+	slugs, err := For(ctx, value)
+	if err != nil {
+		return "", err
+	}
+	return slugs.RouteKey(locale...)
+}
+
+// FindBySlug finds a model using its SlugOptions or explicit options.
+// Use For and a scoped query when the lookup needs additional constraints.
+func FindBySlug[T any](ctx context.Context, slug string, options ...Options[T]) (T, error) {
+	var value T
+	slugs, err := For(ctx, &value, options...)
+	if err != nil {
+		return value, err
+	}
+	return slugs.FindBySlug(ctx, model.Query[T](), slug)
+}
+
+// ResolveRoute resolves a route key while retaining the supplied query constraints.
+func ResolveRoute[T any](ctx context.Context, query *model.Builder[T], key string, options ...Options[T]) (T, error) {
+	var value T
+	slugs, err := For(ctx, &value, options...)
+	if err != nil {
+		return value, err
+	}
+	return slugs.ResolveRoute(ctx, query, key)
+}
+
 // RouteKey returns a slug, or a self-healing slug-and-primary-key value.
 // Pass a locale to read translated slugs without changing model state.
 func (s *Slugs[T]) RouteKey(locale ...string) (string, error) {

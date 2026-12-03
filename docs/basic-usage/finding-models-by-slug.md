@@ -3,29 +3,26 @@ title: Finding models by slug
 weight: 4
 ---
 
-`FindBySlug` queries the slug column configured through `To`. The result is your model type.
+`FindBySlug` queries the slug column configured through `To`.
 
 ```go
-prototype := Post{}
-slugs, err := sluggable.For(ctx, &prototype)
-if err != nil {
-    return err
-}
-post, err := slugs.FindBySlug(ctx, model.Query[Post](), "my-article")
+post, err := sluggable.FindBySlug[models.Post](ctx, "my-article")
 ```
 
-Select columns with the native builder, matching PHP's `columns` argument:
+For a custom query, bind operations to a model and select columns with the native builder, matching Eloquent's `find()`:
 
 ```go
+slugs, err := sluggable.For(ctx, &models.Post{})
+// Handle err before using slugs.
 post, err := slugs.FindBySlug(ctx,
-    model.Query[Post]().Select("id", "slug", "title"), "my-article")
+    model.Query[models.Post]().Select("id", "slug", "title"), "my-article")
 ```
 
 Add extra constraints before the query runs:
 
 ```go
 post, err := slugs.FindBySlug(ctx,
-    model.Query[Post]().Where("tenant_id", "=", tenantID), "my-article")
+    model.Query[models.Post]().Where("published", "=", true), "my-article")
 ```
 
 For translatable slugs, the lookup searches both `Locale` and `FallbackLocale`. These alternatives are grouped so they cannot escape tenant or relationship constraints.

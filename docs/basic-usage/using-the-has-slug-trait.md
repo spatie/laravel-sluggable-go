@@ -5,7 +5,15 @@ weight: 3
 
 Go models use explicit methods instead of PHP traits. Implement `SlugOptions() sluggable.Options[Post]`, delegate `Creating` and `Updating` to the package, and return the options your model needs. The [getting started](getting-started) page has a complete model.
 
-Keep your own model, table name, key type, validation and additional fields. A `TableName()` method and `db` tags work through the native model API. Options and callbacks are typed to your model, so replacements participate in persistence, lookups and returned results rather than sitting in an unused configuration field.
+Keep your own model, table name, key type, validation and additional fields. A `TableName()` method and `db` tags work through the native model API. For UUID or ULID models, use `db:",uuid"` or `db:",ulid"`. See [UUID and ULID models](self-healing-urls#uuid-and-ulid-models).
+
+```go
+func (*Post) SlugOptions() sluggable.Options[Post] {
+    return sluggable.DefaultOptions[Post]("title")
+}
+```
+
+Return callbacks from `SlugOptions` when you need any of the following.
 
 ## A closure as the source field
 
@@ -56,17 +64,22 @@ Choose a generator that can produce free values. Returning the same taken value 
 
 ## Find a model by its slug
 
-Bind operations to a model and call `FindBySlug` with a native query. See [Finding models by slug](finding-models-by-slug).
+The package provides a `FindBySlug` helper so you don't have to hand-write the `Where`.
+
+```go
+post, err := sluggable.FindBySlug[models.Post](ctx, "hello-world")
+```
+
+See [Finding models by slug](finding-models-by-slug) for custom queries.
 
 ## Regenerate a slug on demand
 
 The one-call shortcut generates outside the normal save lifecycle. Call `model.Save` afterwards to persist the new value.
 
 ```go
-if err := sluggable.Generate(ctx, &post); err != nil {
-    return err
-}
-return model.Save(ctx, &post)
+err := sluggable.Generate(ctx, &post)
+// Handle err before saving.
+err = model.Save(ctx, &post)
 ```
 
 This bypasses lifecycle skip and overwrite controls. Explicitly changed manual slugs remain authoritative and still pass through uniqueness checks. Existing translated custom slugs are preserved, matching PHP's locale-aware behavior.
