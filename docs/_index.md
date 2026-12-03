@@ -1,6 +1,6 @@
 ---
 title: v1
-slogan: {{description_quoted}}
-githubUrl: https://github.com/{{owner}}/{{repository}}
+slogan: "Generate slugs for Laravel Go models"
+githubUrl: https://github.com/spatie/laravel-sluggable-go
 branch: main
 ---

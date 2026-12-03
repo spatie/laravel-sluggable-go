@@ -1,6 +1,6 @@
 ---
 title: Changelog
-weight: 99
+weight: 8
 ---
 
-See the [changelog on GitHub](https://github.com/{{owner}}/{{repository}}/blob/main/CHANGELOG.md).
+Please see the [CHANGELOG](https://github.com/spatie/laravel-sluggable-go/blob/main/CHANGELOG.md) for more information on what has changed recently.

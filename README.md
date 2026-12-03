@@ -1,14 +1,14 @@
-# {{description}}
+# Generate slugs for Laravel Go models
 
-[![Latest version](https://img.shields.io/github/v/release/{{owner}}/{{repository}}?style=flat-square)](https://github.com/{{owner}}/{{repository}}/releases)
-[![Tests](https://img.shields.io/github/actions/workflow/status/{{owner}}/{{repository}}/ci.yml?branch=main&style=flat-square)](https://github.com/{{owner}}/{{repository}}/actions/workflows/ci.yml)
-[![Go Reference](https://pkg.go.dev/badge/github.com/{{owner}}/{{repository}}.svg)](https://pkg.go.dev/github.com/{{owner}}/{{repository}})
+[![Latest version](https://img.shields.io/github/v/release/spatie/laravel-sluggable-go?style=flat-square)](https://github.com/spatie/laravel-sluggable-go/releases)
+[![Tests](https://img.shields.io/github/actions/workflow/status/spatie/laravel-sluggable-go/ci.yml?branch=main&style=flat-square)](https://github.com/spatie/laravel-sluggable-go/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/spatie/laravel-sluggable-go.svg)](https://pkg.go.dev/github.com/spatie/laravel-sluggable-go)
 
-{{description}}
+This package generates a unique slug for any Laravel Go model whenever it is created or updated. Keep your own model types and configure their slug options in Go.
 
 ## Support us
 
-[<img src="https://spatie.be/github-ad-image/{{repository}}.jpg" alt="Support Spatie's open source work" width="419px" />](https://spatie.be/github-ad-click/{{repository}})
+[<img src="https://spatie.be/github-ad-image/laravel-sluggable-go.jpg" alt="Support Spatie's open source work" width="419px" />](https://spatie.be/github-ad-click/laravel-sluggable-go)
 
 We invest a lot of resources into creating [best in class open source packages](https://spatie.be/open-source). You can support us by [buying one of our paid products](https://spatie.be/open-source/support-us).
 
@@ -16,40 +16,64 @@ We highly appreciate you sending us a postcard from your hometown, mentioning wh
 
 ## Installation
 
-Requires Go 1.27 or newer. After the first release:
+Requires Go 1.27 or newer and Laravel Go `go.laravel.com v0.1.0`.
 
 ```sh
-go get github.com/{{owner}}/{{repository}}@v0.1.0
+go get github.com/spatie/laravel-sluggable-go@v0.1.0
 ```
-
-During development, use `go work init . ../{{repository}}` from a neighboring application instead of committing a local `replace` directive.
 
 Install the package explicitly in `bootstrap/app.go`:
 
 ```go
 import (
-    "github.com/{{owner}}/{{repository}}"
+    "github.com/spatie/laravel-sluggable-go"
     laravel "go.laravel.com"
 )
 
 func Options() laravel.Options {
     return laravel.Options{
-        Packages: []laravel.Package{ {{package_name}}.New() },
+        Packages: []laravel.Package{ sluggable.New() },
     }
 }
 ```
 
-This package requires Laravel Go `go.laravel.com v0.1.0`.
+`go get` alone does not activate the package. There are no package-owned tables or migrations.
 
 ## Usage
 
 ```go
-message := {{package_name}}.From(r).Message
+type Post struct {
+    ID    int64   `json:"id"`
+    Title string  `json:"title"`
+    Slug  *string `json:"slug"`
+}
+
+func (*Post) SlugOptions() sluggable.Options[Post] {
+    return sluggable.DefaultOptions[Post]("title")
+}
+
+func (p *Post) Creating(ctx context.Context) error {
+    return sluggable.Creating(ctx, p)
+}
+
+func (p *Post) Updating(ctx context.Context, values db.Values) error {
+    return sluggable.Updating(ctx, p, values)
+}
 ```
 
-`r` is the handler's `*web.Request`. From a job or listener, pass its `context.Context` instead. The service defaults to `Hello from Spatie!`. Set `{{env_prefix}}_MESSAGE` or pass a callback to `New(func(cfg *{{package_name}}.Config) { cfg.Message = "Custom message" })`. Explicit callbacks run after environment defaults. Set `cfg.Service` to supply a service instance instead of creating one from `cfg.Message`.
+Import `context`, `go.laravel.com/db` and `github.com/spatie/laravel-sluggable-go`. Create a `title` and nullable `slug` column in your application's migration. Native `model.Create`, `model.Update` and `model.Save` now run the slug hooks.
 
-See the [documentation](https://spatie.be/docs/{{repository}}/v1/introduction).
+For explicit generation without saving, use the one-call shortcut:
+
+```go
+err := sluggable.Generate(ctx, &post)
+```
+
+Or bind reusable operations with `slugs, err := sluggable.For(ctx, &post)`. Options support multiple source columns, callbacks, custom separators, language rules, length limits, skip conditions, scoped uniqueness and suffix generators. There are also [translated slugs](docs/translatable-slugs.md) and [self-healing URLs](docs/basic-usage/self-healing-urls.md).
+
+Laravel Go uses explicit hooks and route handlers rather than PHP attributes, traits or automatic binding overrides. Bulk SQL writes bypass model hooks. Language-specific ASCII rules beyond the built-in German umlauts require a custom `Config.Slugify` callback.
+
+See the [documentation](https://spatie.be/docs/laravel-sluggable-go/v1/introduction).
 
 ## Testing
 
@@ -72,7 +96,7 @@ Please review [our security policy](SECURITY.md) on how to report security vulne
 ## Credits
 
 - [Freek Van der Herten](https://github.com/freekmurze)
-- [All Contributors](https://github.com/{{owner}}/{{repository}}/graphs/contributors)
+- [All Contributors](https://github.com/spatie/laravel-sluggable-go/graphs/contributors)
 
 ## License
 
