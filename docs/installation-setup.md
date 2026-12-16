@@ -6,7 +6,7 @@ weight: 3
 Install the package with Go:
 
 ```sh
-go get github.com/spatie/laravel-sluggable-go@v0.1.1
+go get github.com/spatie/laravel-sluggable-go@v0.1.2
 ```
 
 Register the package explicitly in `bootstrap/app.go`:
