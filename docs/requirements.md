@@ -3,7 +3,7 @@ title: Requirements
 weight: 2
 ---
 
-This package requires **Go 1.27+** and **Laravel Go `go.laravel.com v0.4.0`**.
+This package requires **Go 1.27+** and **Laravel Go `go.laravel.com v0.5.0`**.
 
 The package's test suite uses Laravel Go's isolated test applications and SQLite. Applications do not need to use SQLite.
 
