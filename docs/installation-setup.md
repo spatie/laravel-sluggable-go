@@ -3,10 +3,14 @@ title: Installation & setup
 weight: 3
 ---
 
+## Upgrading to v0.1.4
+
+Upgrade Laravel Go to v0.7.0 with this package. Apply the [v0.6 and v0.7 migration steps](https://github.com/laravel/go-framework/blob/v0.7.0/docs/upgrade.md) in order. Check inferred table and resource parameter names, custom commands and jobs, and decimal comparisons before deploying.
+
 Install the package with Go:
 
 ```sh
-go get github.com/spatie/laravel-sluggable-go@v0.1.3
+go get github.com/spatie/laravel-sluggable-go@v0.1.4
 ```
 
 Register the package explicitly in `bootstrap/app.go`:
